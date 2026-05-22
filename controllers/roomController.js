@@ -16,10 +16,7 @@ const getAllRooms = async (req, res) => {
 
     res.send(rooms);
   } catch (error) {
-    res.status(500).send({
-      success: false,
-      message: error.message,
-    });
+    res.status(500).send({ success: false, message: error.message });
   }
 };
 
@@ -31,10 +28,7 @@ const getSingleRoom = async (req, res) => {
     const { id } = req.params;
 
     if (!ObjectId.isValid(id)) {
-      return res.status(400).send({
-        success: false,
-        message: "Invalid room id",
-      });
+      return res.status(400).send({ success: false, message: "Invalid room id" });
     }
 
     const room = await roomsCollection.findOne({
@@ -42,18 +36,12 @@ const getSingleRoom = async (req, res) => {
     });
 
     if (!room) {
-      return res.status(404).send({
-        success: false,
-        message: "Room not found",
-      });
+      return res.status(404).send({ success: false, message: "Room not found" });
     }
 
     res.send(room);
   } catch (error) {
-    res.status(500).send({
-      success: false,
-      message: error.message,
-    });
+    res.status(500).send({ success: false, message: error.message });
   }
 };
 
@@ -84,38 +72,26 @@ const addRoom = async (req, res) => {
 
     const room = {
       ownerEmail,
-      ownerName: ownerName || "",
-      ownerPhoto: ownerPhoto || "",
+      ownerName,
+      ownerPhoto,
       roomName,
       image,
       hourlyRate: Number(hourlyRate),
-      description: description || "",
-      floor: floor || "",
-      capacity: Number(capacity) || 1,
-
-      // FIX: always store as array
+      description,
+      floor,
+      capacity: Number(capacity),
       amenities: Array.isArray(amenities)
         ? amenities
-        : (amenities || "")
-            .split(",")
-            .map((a) => a.trim())
-            .filter(Boolean),
-
+        : (amenities || "").split(",").map((a) => a.trim()),
       bookingCount: 0,
       createdAt: new Date(),
     };
 
     const result = await roomsCollection.insertOne(room);
 
-    res.send({
-      success: true,
-      insertedId: result.insertedId,
-    });
+    res.send({ success: true, insertedId: result.insertedId });
   } catch (error) {
-    res.status(500).send({
-      success: false,
-      message: error.message,
-    });
+    res.status(500).send({ success: false, message: error.message });
   }
 };
 
@@ -133,80 +109,54 @@ const getMyRooms = async (req, res) => {
 
     res.send(rooms);
   } catch (error) {
-    res.status(500).send({
-      success: false,
-      message: error.message,
-    });
+    res.status(500).send({ success: false, message: error.message });
   }
 };
 
 /* =========================
-UPDATE ROOM
+UPDATE ROOM (OWNER ONLY)
 ========================= */
 const updateRoom = async (req, res) => {
   try {
     const { id } = req.params;
-    const { ownerEmail, ...data } = req.body;
+    const { ownerEmail, ...updateData } = req.body;
 
     if (!ObjectId.isValid(id)) {
-      return res.status(400).send({
-        success: false,
-        message: "Invalid room id",
-      });
+      return res.status(400).send({ success: false, message: "Invalid room id" });
     }
 
-    const room = await roomsCollection.findOne({
-      _id: new ObjectId(id),
-    });
+    const room = await roomsCollection.findOne({ _id: new ObjectId(id) });
 
     if (!room) {
-      return res.status(404).send({
-        success: false,
-        message: "Room not found",
-      });
+      return res.status(404).send({ success: false, message: "Room not found" });
     }
 
     if (room.ownerEmail !== ownerEmail) {
-      return res.status(403).send({
-        success: false,
-        message: "Not authorized",
-      });
+      return res.status(403).send({ success: false, message: "Not authorized" });
     }
-
-    // CLEAN DATA
-    const updateData = {
-      ...data,
-      hourlyRate: Number(data.hourlyRate),
-      capacity: Number(data.capacity),
-
-      amenities: Array.isArray(data.amenities)
-        ? data.amenities
-        : (data.amenities || "")
-            .split(",")
-            .map((a) => a.trim())
-            .filter(Boolean),
-    };
 
     const result = await roomsCollection.updateOne(
       { _id: new ObjectId(id) },
-      { $set: updateData }
+      {
+        $set: {
+          ...updateData,
+          hourlyRate: Number(updateData.hourlyRate),
+          capacity: Number(updateData.capacity),
+          amenities: Array.isArray(updateData.amenities)
+            ? updateData.amenities
+            : (updateData.amenities || "").split(","),
+        },
+      }
     );
 
-    res.send({
-      success: true,
-      message: "Room updated successfully",
-      result,
-    });
+    res.send({ success: true, message: "Room updated", result });
   } catch (error) {
-    res.status(500).send({
-      success: false,
-      message: error.message,
-    });
+    res.status(500).send({ success: false, message: error.message });
   }
 };
 
 /* =========================
-DELETE ROOM
+DELETE ROOM (OWNER ONLY)
 ========================= */
 const deleteRoom = async (req, res) => {
   try {
@@ -214,49 +164,34 @@ const deleteRoom = async (req, res) => {
     const { ownerEmail } = req.body;
 
     if (!ObjectId.isValid(id)) {
-      return res.status(400).send({
-        success: false,
-        message: "Invalid room id",
-      });
+      return res.status(400).send({ success: false, message: "Invalid room id" });
     }
 
-    const room = await roomsCollection.findOne({
-      _id: new ObjectId(id),
-    });
+    if (!ownerEmail) {
+      return res.status(400).send({ success: false, message: "ownerEmail required" });
+    }
+
+    const room = await roomsCollection.findOne({ _id: new ObjectId(id) });
 
     if (!room) {
-      return res.status(404).send({
-        success: false,
-        message: "Room not found",
-      });
+      return res.status(404).send({ success: false, message: "Room not found" });
     }
 
     if (room.ownerEmail !== ownerEmail) {
-      return res.status(403).send({
-        success: false,
-        message: "Not authorized",
-      });
+      return res.status(403).send({ success: false, message: "Not authorized" });
     }
 
-    // DELETE BOOKINGS RELATED
     await bookingsCollection.deleteMany({
-      roomId: id, // change to ObjectId(id) if your DB uses ObjectId
+      roomId: id,
     });
 
     const result = await roomsCollection.deleteOne({
       _id: new ObjectId(id),
     });
 
-    res.send({
-      success: true,
-      message: "Room deleted successfully",
-      result,
-    });
+    res.send({ success: true, message: "Room deleted", result });
   } catch (error) {
-    res.status(500).send({
-      success: false,
-      message: error.message,
-    });
+    res.status(500).send({ success: false, message: error.message });
   }
 };
 
