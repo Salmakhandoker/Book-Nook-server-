@@ -1,12 +1,17 @@
 const { ObjectId } = require("mongodb");
 const { client } = require("../config/db");
 
-const roomsCollection =
-  client.db("studyNookDB").collection("rooms");
+const roomsCollection = client
+  .db("studyNookDB")
+  .collection("rooms");
 
-const bookingsCollection =
-  client.db("studyNookDB").collection("bookings");
+const bookingsCollection = client
+  .db("studyNookDB")
+  .collection("bookings");
 
+/* =========================
+DELETE ROOM (OWNER ONLY)
+========================= */
 const deleteRoom = async (req, res) => {
   try {
     const { id } = req.params;
@@ -43,13 +48,16 @@ const deleteRoom = async (req, res) => {
     if (room.ownerEmail !== userEmail) {
       return res.status(403).send({
         success: false,
-        message: "Not allowed",
+        message: "You are not allowed to delete this room",
       });
     }
 
-    // DELETE BOOKINGS (FIXED SAFETY)
+    // DELETE BOOKINGS (SAFE - handle string + object id)
     await bookingsCollection.deleteMany({
-      roomId: id,
+      $or: [
+        { roomId: id },
+        { roomId: new ObjectId(id) },
+      ],
     });
 
     // DELETE ROOM
@@ -57,14 +65,14 @@ const deleteRoom = async (req, res) => {
       _id: new ObjectId(id),
     });
 
-    res.send({
+    return res.send({
       success: true,
       message: "Room deleted successfully",
       result,
     });
 
   } catch (error) {
-    res.status(500).send({
+    return res.status(500).send({
       success: false,
       message: error.message,
     });

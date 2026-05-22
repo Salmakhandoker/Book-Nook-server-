@@ -10,12 +10,12 @@ const {
   getMyRooms,
 } = require("../controllers/roomController");
 
-// const verifyToken = require("../middleware/verifyToken");
+const verifyToken = require("../middleware/verifyToken"); // ✅ IMPORTANT
 
 /*
-|--------------------------------------------------------------------------
-| PUBLIC ROUTES
-|--------------------------------------------------------------------------
+========================================
+PUBLIC ROUTES
+========================================
 */
 
 // Get all rooms (public)
@@ -25,21 +25,21 @@ router.get("/", getAllRooms);
 router.get("/:id", getSingleRoom);
 
 /*
-|--------------------------------------------------------------------------
-| PRIVATE ROUTES
-|--------------------------------------------------------------------------
+========================================
+PRIVATE ROUTES (LOGIN REQUIRED)
+========================================
 */
 
-// Create room (logged-in user becomes owner)
-router.post("/",  addRoom);
+// Create room (logged in user)
+router.post("/", verifyToken, addRoom);
 
-// Get my rooms (only logged-in user)
-router.get("/my/:email",  getMyRooms);
+// My rooms (logged in user only)
+router.get("/my/:email", verifyToken, getMyRooms);
 
-// Update room (owner only check inside controller)
-router.patch("/:id",  updateRoom);
+// Update room (OWNER ONLY handled in controller)
+router.put("/:id", verifyToken, updateRoom);
 
-// Delete room (owner only check inside controller)
-router.delete("/:id", deleteRoom);
+// Delete room (OWNER ONLY handled in controller)
+router.delete("/:id", verifyToken, deleteRoom);
 
 module.exports = router;
